@@ -9,11 +9,22 @@ use App\Filament\Resources\Aboutmes\Schemas\AboutmeForm;
 use App\Filament\Resources\Aboutmes\Tables\AboutmesTable;
 use App\Models\Aboutme;
 use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
+
+use function Laravel\Prompts\textarea;
 
 class AboutmeResource extends Resource
 {
@@ -29,14 +40,76 @@ class AboutmeResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return AboutmeForm::configure($schema);
+        return $schema
+            ->schema([
+                Textarea::make('content')
+                    ->label('Deskripsi Profil')
+                    ->required()
+                    ->rows(5)
+                    ->placeholder('Tuliskan profil singkat universitas (keunggulan, fokus pendidikan, dll.)')
+                    ->helperText('Deskripsi singkat tanpa formatting. Untuk konten berformat gunakan menu Sejarah.')
+                    ->columnSpanFull(),
+
+                FileUpload::make('image')
+                    ->label('Foto (Multiple)')
+                    ->image()
+                    ->multiple()
+                    ->reorderable()
+                    ->maxFiles(5)
+                    ->directory('aboutmes')
+                    ->visibility('public')
+                    ->imagePreviewHeight('120')
+                    ->maxSize(2048)
+                    ->required()
+                    ->helperText('Bisa upload beberapa foto sekaligus. Maks 5 foto, masing-masing 2MB.')
+                    ->columnSpanFull(),
+            ]);
     }
+
 
     public static function table(Table $table): Table
     {
-        return AboutmesTable::configure($table);
-    }
+         return $table
+            ->columns([
+                ImageColumn::make('image')
+                    ->label('Foto')
+                    ->disk('public')
+                    ->height(50)
+                    ->stacked()
+                    ->limit(3)
+                    ->limitedRemainingText(),
 
+                TextColumn::make('content')
+                    ->label('Deskripsi')
+                    ->formatStateUsing(fn (?string $state): string => str::limit(strip_tags($state ?? ''), 100))
+                    ->wrap()
+                    ->searchable(),
+
+                TextColumn::make('created_at')
+                    ->label('Ditambahkan')
+                    ->dateTime('d M Y H:i')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('updated_at')
+                    ->label('Diperbarui')
+                    ->dateTime('d M Y H:i')
+                    ->sortable(),
+            ])
+            ->filters([
+                //
+            ])
+            ->actions([
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                DeleteBulkAction::make(),
+                ]),
+            ])
+            ->defaultSort('updated_at', 'desc');
+    }
     public static function getRelations(): array
     {
         return [
