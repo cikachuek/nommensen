@@ -9,10 +9,18 @@ use App\Filament\Resources\Greetings\Schemas\GreetingForm;
 use App\Filament\Resources\Greetings\Tables\GreetingsTable;
 use App\Models\Greeting;
 use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 class GreetingResource extends Resource
@@ -30,12 +38,46 @@ class GreetingResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return GreetingForm::configure($schema);
-    }
+       return $schema
+            ->schema([
+                Textarea::make('content')
+                    ->required()
+                    ->columnSpanFull(),
 
+                FileUpload::make('image')
+                    ->image()
+                    ->directory('greetings')
+                    ->required(),
+            ]);
+    }
     public static function table(Table $table): Table
     {
-        return GreetingsTable::configure($table);
+       return $table
+            ->columns([
+                ImageColumn::make('image')
+                    ->square(),
+
+                TextColumn::make('content')
+                    ->limit(50)
+                    ->searchable(),
+
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                //
+            ])
+            ->actions([
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
     }
 
     public static function getRelations(): array
